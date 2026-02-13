@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>For Imane · my Valentine</title>
+    <!-- canvas-confetti & QR api (via js) -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+      /* ----- base & fonts (same as first page) ----- */
+      @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:wght@400;700&family=Poppins:wght@300;400;600&display=swap');
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --primary: #8e0e00;
+        --secondary: #1f1c18;
+        --gold: #d4af37;
+        --glass: rgba(255, 255, 255, 0.75);
+        --glass-border: rgba(255,255,255,0.9);
+      }
+
+      body {
+        min-height: 100vh;
+        background: linear-gradient(45deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
+        font-family: 'Poppins', sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow-x: hidden;
+        perspective: 1000px;
+        margin: 0;
+        padding: 16px;
+      }
+
+      /* floating hearts (global) */
+      .floating-hearts {
+        position: fixed;
+        top: 0; left: 0; width: 100%; height: 100%;
+        pointer-events: none;
+        z-index: 0;
+        overflow: hidden;
+      }
+
+      .heart-particle {
+        position: absolute;
+        font-size: 1.5rem;
+        color: rgba(255, 255, 255, 0.6);
+        animation: floatUp linear infinite;
+      }
+
+      @keyframes floatUp {
+        0% { transform: translateY(100vh) scale(0.5); opacity: 0; }
+        50% { opacity: 0.8; }
+        100% { transform: translateY(-10vh) scale(1.2); opacity: 0; }
+      }
+
+      /* main app container – pages stack */
+      .app-pages {
+        position: relative;
+        width: 100%;
+        max-width: 1000px;
+        min-height: 600px;
+        z-index: 10;
+      }
+
+      /* each page (hidden by default) */
+      .page {
+        display: none;
+        width: 100%;
+        animation: fadePage 0.5s ease;
+      }
+
+      .page.active {
+        display: block;
+      }
+
+      @keyframes fadePage {
+        0% { opacity: 0; transform: scale(0.98); }
+        100% { opacity: 1; transform: scale(1); }
+      }
+
+      /* luxury card style (reused) */
+      .luxury-card {
+        background: var(--glass);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-radius: 30px;
+        border: 1px solid var(--glass-border);
+        box-shadow: 0 20px 50px rgba(0,0,0,0.1), 0 0 0 1px rgba(212,175,55,0.3);
+        overflow: hidden;
+        width: 100%;
+      }
+
+      /* ----- page 1 specific (almost same as given) ----- */
+      .p1-container {
+        display: flex;
+        flex-direction: row;
+        width: 100%;
+      }
+
+      .image-container {
+        flex: 1;
+        min-width: 280px;
+        overflow: hidden;
+        position: relative;
+      }
+
+      .image-container::after {
+        content: '';
+        position: absolute;
+        top:0; right:0; bottom:0; left:0;
+        background: linear-gradient(to right, rgba(255,255,255,0) 80%, rgba(255,255,255,0.8) 100%);
+      }
+
+      .hero-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 5s ease;
+      }
+
+      .luxury-card:hover .hero-img {
+        transform: scale(1.1);
+      }
+
+      .content-section {
+        flex: 1.4;
+        padding: 50px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        text-align: left;
+      }
+
+      h1 {
+        font-family: 'Playfair Display', serif;
+        font-size: 3rem;
+        color: var(--primary);
+        margin: 0;
+        line-height: 1.1;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+      }
+
+      .sub-headline {
+        font-family: 'Great Vibes', cursive;
+        font-size: 2.5rem;
+        color: var(--gold);
+        margin-bottom: 20px;
+        display: block;
+      }
+
+      p {
+        color: #555;
+        font-size: 1.1rem;
+        line-height: 1.7;
+        margin-bottom: 40px;
+      }
+
+      .interaction-zone {
+        position: relative;
+        height: 80px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+      }
+
+      .btn {
+        padding: 15px 40px;
+        border-radius: 50px;
+        font-family: 'Poppins', sans-serif;
+        font-weight: 600;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        letter-spacing: 0.5px;
+        border: none;
+        z-index: 10;
+      }
+
+      .btn-yes {
+        background: linear-gradient(135deg, #d32f2f 0%, #b71c1c 100%);
+        color: white;
+        box-shadow: 0 10px 20px rgba(183,28,28,0.3);
+      }
+
+      .btn-yes:hover {
+        transform: scale(1.05) translateY(-3px);
+        box-shadow: 0 15px 30px rgba(183,28,28,0.4);
+      }
+
+      .btn-no {
+        background: white;
+        color: #555;
+        border: 2px solid #ddd;
+        position: absolute;
+        left: 200px;
+        white-space: nowrap;
+        min-width: 120px;
+      }
+
+      /* gifts page (page2) */
+      .gifts-grid {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 30px;
+        padding: 40px 20px;
+      }
+
+      .gift-card {
+        background: rgba(255,255,255,0.6);
+        backdrop-filter: blur(12px);
+        border-radius: 40px;
+        padding: 30px 20px;
+        width: 200px;
+        text-align: center;
+        cursor: pointer;
+        border: 2px solid rgba(212,175,55,0.4);
+        transition: 0.3s;
+        box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+      }
+
+      .gift-card:hover {
+        transform: translateY(-10px);
+        border-color: var(--gold);
+        background: rgba(255,255,255,0.8);
+      }
+
+      .gift-emoji {
+        font-size: 5rem;
+        margin-bottom: 15px;
+      }
+
+      .gift-title {
+        font-size: 2rem;
+        font-weight: 600;
+        color: var(--primary);
+        font-family: 'Great Vibes', cursive;
+      }
+
+      .back-btn {
+        background: transparent;
+        border: 2px solid var(--gold);
+        color: var(--primary);
+        padding: 8px 25px;
+        border-radius: 40px;
+        font-weight: 600;
+        margin: 20px;
+        cursor: pointer;
+        transition: 0.2s;
+      }
+
+      .back-btn:hover {
+        background: var(--gold);
+        color: white;
+      }
+
+      /* poem page styling */
+      .poem-container {
+        padding: 30px;
+        max-height: 70vh;
+        overflow-y: auto;
+        direction: rtl;
+        font-family: 'Playfair Display', serif;
+        background: rgba(255,255,255,0.3);
+        border-radius: 30px;
+        margin: 20px;
+        border: 1px solid rgba(212,175,55,0.3);
+        white-space: pre-line;
+        line-height: 2;
+        font-size: 1.3rem;
+        color: #2c1810;
+        text-shadow: 0 1px 2px rgba(255,255,255,0.5);
+      }
+
+      .rotating-phrase {
+        background: rgba(255,255,255,0.8);
+        padding: 15px;
+        border-radius: 60px;
+        font-size: 2.2rem;
+        text-align: center;
+        margin: 20px;
+        color: var(--primary);
+        font-family: 'Great Vibes', cursive;
+        border: 2px solid var(--gold);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        transition: opacity 0.5s;
+      }
+
+      /* qr page */
+      .qr-wrapper {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 30px;
+      }
+
+      .qr-code-img {
+        width: 250px;
+        height: 250px;
+        border-radius: 30px;
+        border: 5px solid white;
+        box-shadow: 0 20px 30px rgba(0,0,0,0.2);
+        margin: 20px;
+        background: white;
+      }
+
+      .song-note {
+        font-size: 1.5rem;
+        color: var(--primary);
+        margin-top: 10px;
+      }
+
+      /* third gift simple */
+      .love-note-box {
+        background: rgba(255,255,255,0.6);
+        backdrop-filter: blur(8px);
+        border-radius: 40px;
+        padding: 40px;
+        margin: 30px;
+        font-size: 1.8rem;
+        font-family: 'Great Vibes', cursive;
+        color: #8e0e00;
+        text-align: center;
+        border: 2px solid var(--gold);
+      }
+
+      /* responsive */
+      @media (max-width: 700px) {
+        .p1-container {
+          flex-direction: column;
+        }
+        .content-section {
+          padding: 30px;
+        }
+        .interaction-zone {
+          height: 120px;
+        }
+        .btn-no {
+          position: relative;
+          left: 0;
+        }
+        .gifts-grid {
+          gap: 15px;
+        }
+        .gift-card {
+          width: 160px;
+          padding: 20px 10px;
+        }
+      }
+    </style>
+</head>
+<body>
+  <div class="floating-hearts" id="heartsContainer"></div>
+
+  <div class="app-pages">
+    <!-- page 1 : proposal (exactly as requested, with minor tweak for navigation) -->
+    <div id="page1" class="page active">
+      <div class="luxury-card p1-container">
+        <div class="image-container">
+          <img src="https://images.unsplash.com/photo-1518621736915-f3b1c41bfd00?q=80&w=1000&auto=format&fit=crop" alt="Red Rose" class="hero-img">
+        </div>
+        <div class="content-section">
+          <span class="sub-headline">My Dearest,</span>
+          <h1>Be My <br><span style="color: var(--gold);">Valentine?</span></h1>
+          <p>
+            In a world full of temporary things, you are a perpetual feeling. 
+            Will you allow me the honor of being yours today and always?
+          </p>
+          <div class="interaction-zone" id="zone">
+            <button class="btn btn-yes" onclick="sayYes()">Yes, I Will! ❤️</button>
+            <button class="btn btn-no" id="noBtn">No</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- page 2 : gifts page (after yes) -->
+    <div id="page2" class="page">
+      <div class="luxury-card" style="padding: 30px 20px;">
+        <div style="text-align: center;">
+          <span class="sub-headline" style="font-size: 3rem;">🎁 Yay, you said yes!</span>
+          <p style="font-size: 1.5rem; margin-bottom: 0;">I made all these for you hehe</p>
+        </div>
+        <div class="gifts-grid">
+          <div class="gift-card" onclick="goToPage(3)">
+            <div class="gift-emoji">📜❤️</div>
+            <div class="gift-title">Gift 1</div>
+            <p style="margin-top: 10px;">poem & whispers</p>
+          </div>
+          <div class="gift-card" onclick="goToPage(4)">
+            <div class="gift-emoji">🎵🔊</div>
+            <div class="gift-title">Gift 2</div>
+            <p style="margin-top: 10px;">our song (QR)</p>
+          </div>
+          <div class="gift-card" onclick="goToPage(5)">
+            <div class="gift-emoji">💌✨</div>
+            <div class="gift-title">Gift 3</div>
+            <p style="margin-top: 10px;">forever note</p>
+          </div>
+        </div>
+        <div style="display: flex; justify-content: center;">
+          <button class="back-btn" onclick="goToPage(1)">⇽ back to proposal</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- page 3 : poem gift + rotating phrases -->
+    <div id="page3" class="page">
+      <div class="luxury-card" style="padding: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <button class="back-btn" onclick="goToPage(2)">⇽ Gifts</button>
+          <span class="sub-headline" style="font-size: 2rem;">for your eyes only</span>
+        </div>
+        <!-- poem container (arabic, long lines, as given) -->
+        <div class="poem-container" id="poemText">
+          أحبكِ
+          حتى يضيقَ بي المعنى،
+          ويتّسع فيكِ الضياع،
+          وحتى يصير القلبُ
+          سؤالًا أبديًّا
+          لا يريد له جواب.
+          أحبكِ
+          كما يُحبّ البحرُ شاطئه البعيد،
+          بهيامٍ صامت،
+          وبشوقٍ
+          لا يعرف كيف ينام.
+          حين تقتربين
+          يرتبك الوقت حولي،
+          وتتكسّر في صدري
+          مرايا المسافة،
+          فأرى نفسي
+          واضحًا في عينيكِ،
+          وأضيع
+          بلا مقاومة،
+          بلا اعتذار،
+          بلا حساب.
+          وفي حضوركِ
+          تغدو النظرةُ وعدًا،
+          والصمتُ اعترافًا،
+          والملامسةُ
+          لغةً سرّية
+          لا يقرؤها
+          إلا المرتجفون عشقًا.
+          أنا رجل
+          كان يتقن النجاة،
+          حتى علّمته شفاهكِ
+          كيف يغامر،
+          وكيف يسلّم نبضه
+          دون خوفٍ
+          ودون أسوار.
+          في صوتكِ
+          دفءُ البدايات الأولى،
+          وفي عينيكِ
+          قلقُ النهايات الجميلة،
+          وفي قربكِ
+          أفقد ترتيب أشيائي،
+          وأربح فوضى
+          تشبهني أكثر.
+          أشتهيكِ
+          كاحتياجٍ لا يُقال،
+          وكحنينٍ
+          يسكن الجسد
+          قبل الذاكرة،
+          أشتهيكِ
+          برقّةٍ
+          تربك العقل،
+          وبجرأةٍ
+          توقظ النار
+          دون أن تحرق.
+          وحين أقترب منكِ
+          يتباطأ النبض عمدًا،
+          كأنه يخشى
+          أن تنتهي اللحظة،
+          وتتعلّم أنفاسي
+          فنّ التردّد الجميل
+          بين الأخذ
+          والإعطاء.
+          وحين أضمّكِ
+          لا أبحث عن دفء،
+          بل عن ذلك الذوبان
+          الذي يخلع عني
+          كل أسمائي القديمة،
+          ويتركني
+          رجلًا
+          يرتجف لأنّه
+          يحبّ
+          حتى الفناء.
+          ولو خُيّرتُ
+          بين طريقٍ آمن
+          وبين هذا الارتباك
+          الذي تصنعينه في صدري،
+          لاخترتُ ارتباكي،
+          فبعض الفوضى
+          أصدق من ألف يقين،
+          وبعض الجنون
+          أجمل من ألف اتّزان.
+          أحبكِ
+          حتى يصير الحبُّ
+          وطني الوحيد،
+          وبحرِي الأخير،
+          وحلمي
+          الذي لا أريد له
+          أن يستفيق،
+          ولا أن يكتفي،
+          ولا أن ينتهي.
+        </div>
+        <!-- rotating phrases area -->
+        <div class="rotating-phrase" id="phraseRotator">kanbghik</div>
+      </div>
+    </div>
+
+    <!-- page 4 : QR code gift (song) -->
+    <div id="page4" class="page">
+      <div class="luxury-card qr-wrapper">
+        <button class="back-btn" onclick="goToPage(2)" style="align-self: flex-start;">⇽ Gifts</button>
+        <h2 style="font-family: 'Great Vibes'; color: var(--primary);">Our song</h2>
+        <img class="qr-code-img" id="qrImage" alt="QR code for song" src="">
+        <p class="song-note">Scan · listen · feel</p>
+        <p style="color: #333;">🎵 The Marocaine vibe 🎵</p>
+      </div>
+    </div>
+
+    <!-- page 5 : third gift (simple love note) -->
+    <div id="page5" class="page">
+      <div class="luxury-card" style="padding: 30px;">
+        <button class="back-btn" onclick="goToPage(2)">⇽ Gifts</button>
+        <div class="love-note-box">
+          💖 Imane, you are the poem my heart always repeats. <br>
+          <span style="font-size: 3rem;">💫</span><br>
+          Forever yours.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ----- Floating hearts generator (same) -----
+    function createHearts() {
+      const container = document.getElementById('heartsContainer');
+      for(let i=0; i<20; i++){
+        const heart = document.createElement('div');
+        heart.innerHTML = '❤';
+        heart.classList.add('heart-particle');
+        heart.style.left = Math.random() * 100 + '%';
+        heart.style.animationDuration = (Math.random() * 3 + 2) + 's';
+        heart.style.animationDelay = Math.random() * 5 + 's';
+        container.appendChild(heart);
+      }
+    }
+    createHearts();
+
+    // ----- Page navigation -----
+    function goToPage(pageNumber) {
+      // hide all pages
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      // show selected
+      document.getElementById('page' + pageNumber).classList.add('active');
+      
+      // special: when page 4 (QR) loads, set QR code src
+      if (pageNumber === 4) {
+        const qrImg = document.getElementById('qrImage');
+        // encode the youtube link
+        const songURL = encodeURIComponent('https://youtu.be/HIC3U3lw-0g?si=W9nZ9J_UrNBYlxIv');
+        qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${songURL}`;
+      }
+      // when page 3, start rotating phrases if not already started
+      if (pageNumber === 3) {
+        startPhraseRotation();
+      }
+    }
+
+    // ----- page1: moving NO button (exactly as given) -----
+    const noBtn = document.getElementById('noBtn');
+    const zone = document.getElementById('zone');
+    const phrases = [
+      "Are you sure?", "Really?", "Think again!", "Don't break my heart 💔",
+      "I'll be sad...", "Please?", "Give me a chance!", "Look into my eyes...", "But I love you!"
+    ];
+    let phraseIndex = 0;
+
+    function moveButton() {
+      if (!noBtn) return;
+      noBtn.innerText = phrases[phraseIndex];
+      phraseIndex = (phraseIndex + 1) % phrases.length;
+      noBtn.style.position = 'absolute';
+      const zoneRect = zone.getBoundingClientRect();
+      const btnRect = noBtn.getBoundingClientRect();
+      const maxX = zoneRect.width - btnRect.width;
+      const maxY = zoneRect.height - btnRect.height;
+      const randomX = Math.max(0, Math.min(maxX, Math.random() * maxX));
+      const randomY = Math.max(0, Math.min(maxY, Math.random() * maxY));
+      noBtn.style.left = randomX + 'px';
+      noBtn.style.top = randomY + 'px';
+      noBtn.style.borderColor = '#ff' + Math.floor(Math.random()*90 + 10) + 'ef';
+      noBtn.style.color = '#d32f2f';
+    }
+
+    if (noBtn) {
+      noBtn.addEventListener('mouseover', moveButton);
+      noBtn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        moveButton();
+      });
+    }
+
+    // ----- say Yes function (modified to go to gifts page + confetti) -----
+    function sayYes() {
+      // launch confetti (same as original)
+      const duration = 5 * 1000;
+      const animationEnd = Date.now() + duration;
+      const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 200 };
+
+      function randomInRange(min, max) { return Math.random() * (max - min) + min; }
+
+      const interval = setInterval(function() {
+        const timeLeft = animationEnd - Date.now();
+        if (timeLeft <= 0) return clearInterval(interval);
+        const particleCount = 50 * (timeLeft / duration);
+        confetti(Object.assign({}, defaults, { 
+          particleCount, 
+          origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 },
+          shapes: ['heart'],
+          colors: ['#ff0000', '#d4af37', '#ffffff']
+        }));
+        confetti(Object.assign({}, defaults, { 
+          particleCount, 
+          origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 },
+          shapes: ['heart'],
+          colors: ['#ff0000', '#d4af37', '#ffffff']
+        }));
+      }, 250);
+
+      // after short delay, go to gifts page (page2)
+      setTimeout(() => {
+        goToPage(2);
+      }, 800); // let confetti start
+    }
+
+    // ----- rotating phrases on poem page (every 2 seconds) -----
+    const rotatingPhrases = [
+      "kanbghik", "zin dyali", "omri", "habibti", "rouhi", "noor 'ayni", 
+      "7anouna", "azizati", "malaki", "bent l'3aziza"
+    ];
+    let phraseInterval = null;
+    function startPhraseRotation() {
+      if (phraseInterval) clearInterval(phraseInterval);
+      const rotator = document.getElementById('phraseRotator');
+      if (!rotator) return;
+      let idx = 0;
+      rotator.textContent = rotatingPhrases[idx % rotatingPhrases.length];
+      phraseInterval = setInterval(() => {
+        idx++;
+        rotator.textContent = rotatingPhrases[idx % rotatingPhrases.length];
+      }, 2000);
+    }
+
+    // if page3 is active on load? not, but we call from goToPage. also clean interval when leaving page3?
+    // We'll manage when navigating away (optional)
+    function clearPhraseInterval() {
+      if (phraseInterval) clearInterval(phraseInterval);
+      phraseInterval = null;
+    }
+    // override goToPage to handle interval cleanup when leaving page3
+    const originalGoToPage = goToPage;
+    goToPage = function(pageNumber) {
+      if (pageNumber !== 3) {
+        clearPhraseInterval();
+      }
+      originalGoToPage(pageNumber);
+    };
+
+    // attach to window so onclick works
+    window.goToPage = goToPage;
+    window.sayYes = sayYes;
+
+    // ensure no button initial style
+    if (noBtn) {
+      noBtn.style.left = '200px';
+      noBtn.style.top = 'auto';
+    }
+
+    // preload QR on page 4 if needed (but we set when page shown)
+  </script>
+</body>
+</html>
