@@ -1,0 +1,29 @@
+```
+# Google Apps Script specific ignores
+**/.clasp.json
+**/.clasp.log
+**/dist/
+
+# Dependencies and build artifacts
+node_modules/
+*.zip
+
+# Environment files
+.env
+.env.local
+*.env.*
+
+# Editor/IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*.tmp
+
+# Logs
+*.log
+
+# OS generated files
+.DS_Store
+Thumbs.db
+```
